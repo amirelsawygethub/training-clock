@@ -1,7 +1,8 @@
-# TV Streaming App: Design Document
+# Amiro TV: Design Document
 
 **Device:** TCL 43P7K (43-inch 4K QLED, Google TV)
-**Status:** Draft for agreement
+**Status:** Approved by the product owner on 3 December 2026 (app name Amiro TV; D2 to D7 as recommended)
+**Note:** The TV has not arrived yet. All testing before delivery runs in a 4K Android TV emulator; the on-TV acceptance checklist runs when the TV arrives.
 **Date:** 3 December 2026
 
 ## 1. Recommendation
@@ -47,7 +48,7 @@ Option B can be revisited later for specific licensed sites if there is a clear 
 
 ```
 +--------------------------------------------------------------+
-|  [App name]                                      (gear)       |
+|  AMIRO TV                                        (gear)       |
 |                                                              |
 |  FEATURED (large banner)                                     |
 |  Last thing you watched, poster as background                |
@@ -125,13 +126,13 @@ Automated tests for the parts that have logic (filter matching, history, site st
 
 **What cannot be verified before you install it:** cno.to's own behaviour, since it is not reachable from the development environment. If a site refuses to play when it detects ad blocking, the per-site "relax ad blocking" setting is the fallback, followed by a filter fix in the next update. The final acceptance test is yours, on the TV, using a short checklist I will provide.
 
-## 7. Decisions for you to agree
+## 7. Decisions (agreed)
 
-Each has my recommendation first.
+All recommendations below were approved.
 
 | # | Decision | Options | Recommended |
 |---|---|---|---|
-| D1 | App name | Your choice. Placeholder: **"Reel"** | Your call; must not resemble Netflix |
+| D1 | App name | **Amiro TV** | Agreed |
 | D2 | Default way the remote moves on a site | (a) Jump between links, Pointer available on demand; (b) Pointer always | **(a)**: faster and more TV-like; pointer remains for awkward pages |
 | D3 | Ad-blocking strength | (a) Standard: ads, trackers, popups, redirects; (b) Strict: also cookie banners and "annoyances" | **(a)** by default, with (b) as a setting; strict mode breaks more sites |
 | D4 | Site layout | (a) Desktop layout by default; (b) Mobile layout by default | **(a)**: better use of a 43-inch screen; switchable per site |
