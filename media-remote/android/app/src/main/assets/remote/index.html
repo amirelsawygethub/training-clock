@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Remote">
+<meta name="theme-color" content="#0f1115">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>Media Remote</title>
+<style>
+  :root {
+    --bg: #0f1115; --card: #181b22; --line: #262b35; --text: #f2f4f8; --muted: #9aa3b2;
+    --accent: #1f6feb; --accent-2: #58a6ff; --warn: #f0b43c; --bad: #f85149; --ok: #3fb950;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 16px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    -webkit-user-select: none; user-select: none; touch-action: manipulation; overscroll-behavior: none; }
+  body { display: flex; flex-direction: column;
+    padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
+             max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  button:disabled { opacity: .35; }
+
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; }
+  .status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; min-width: 0; }
+  .status span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
+  .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); }
+  .icon-btn { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--muted); }
+  .icon-btn:active { background: var(--card); }
+
+  main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 18px; max-width: 520px;
+    width: 100%; margin: 0 auto; }
+  .banner { background: #2a2210; color: var(--warn); border: 1px solid #4a3a12; border-radius: 14px;
+    padding: 10px 14px; font-size: 14px; display: none; }
+  .banner.show { display: block; }
+  .banner.bad { background: #2b1416; color: #ff9a94; border-color: #4f1f22; }
+
+  .art { width: min(72vw, 300px, 36vh); aspect-ratio: 1; margin: 0 auto; border-radius: 22px; background: var(--card);
+    border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; color: #3a4150; }
+  .art img { width: 100%; height: 100%; object-fit: cover; display: none; }
+  .art.has-img img { display: block; } .art.has-img svg { display: none; }
+
+  .meta { text-align: center; min-height: 64px; }
+  .title { font-size: 21px; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .artist { color: var(--muted); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 36px; background: transparent; margin: 0; }
+  input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px;
+    background: linear-gradient(to right, var(--accent-2) var(--fill, 0%), var(--line) var(--fill, 0%)); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
+    background: #fff; margin-top: -8px; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+  input[type=range]:disabled::-webkit-slider-thumb { background: #555; }
+  .times { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px;
+    font-variant-numeric: tabular-nums; margin-top: -4px; }
+
+  .transport { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
+  .t-btn { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; transition: transform .08s; }
+  .t-btn:active { transform: scale(.9); background: var(--card); }
+  .play { width: 84px; height: 84px; background: var(--text); color: var(--bg); }
+  .play:active { background: #d0d4dc; }
+
+  .volume { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line);
+    border-radius: 18px; padding: 6px 10px; }
+  .volume .icon-btn { width: 44px; height: 44px; color: var(--text); flex: none; }
+  .volume .icon-btn.muted { color: var(--bad); }
+  .vol-num { width: 28px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 14px; flex: none; }
+
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: flex-end; justify-content: center; z-index: 10; }
+  .sheet-bg.show { display: flex; }
+  .sheet { width: 100%; max-width: 520px; background: var(--card); border-radius: 22px 22px 0 0;
+    padding: 22px 22px max(22px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+  .sheet h2 { margin: 0 0 6px; font-size: 20px; }
+  .sheet p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+  .sheet input { width: 100%; font: 700 30px/1 ui-monospace, Menlo, monospace; letter-spacing: 10px; text-align: center;
+    padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--text); -webkit-user-select: text; user-select: text; }
+  .sheet .err { color: var(--bad); min-height: 20px; margin: 8px 0 0; font-size: 14px; }
+  .sheet .row { display: flex; gap: 10px; margin-top: 12px; }
+  .sheet .row button { flex: 1; padding: 14px; border-radius: 14px; font-weight: 600; background: var(--line); }
+  .sheet .row button.primary { background: var(--accent); color: #fff; }
+
+  @media (orientation: landscape) and (min-width: 640px) {
+    main { max-width: 900px; display: grid; grid-template-columns: auto 1fr; column-gap: 32px; align-content: center; }
+    .art { grid-row: 1 / span 5; width: min(38vw, 70vh); }
+    .banner { grid-column: 2; }
+  }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="status"><i class="dot" id="dot"></i><span id="statusText">Connecting…</span></div>
+    <button class="icon-btn" id="pinBtn" aria-label="Pairing PIN">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+    </button>
+  </div>
+
+  <main>
+    <div class="art" id="art">
+      <svg width="72" height="72" viewBox="0 0 24 24" fill="currentColor"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M9 5l12-2v4L9 9z"/></svg>
+      <img id="artImg" alt="">
+    </div>
+
+    <div class="banner" id="banner"></div>
+
+    <div class="meta">
+      <div class="title" id="title">Nothing playing</div>
+      <div class="artist" id="artist">&nbsp;</div>
+    </div>
+
+    <div>
+      <input type="range" id="seek" min="0" max="1" value="0" step="1000" aria-label="Position" disabled>
+      <div class="times"><span id="pos">0:00</span><span id="dur">0:00</span></div>
+    </div>
+
+    <div class="transport">
+      <button class="t-btn" data-cmd="prev" aria-label="Previous">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>
+      </button>
+      <button class="t-btn" data-cmd="skip" data-value="-10000" id="back10" aria-label="Back 10 seconds">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><text x="12" y="15.5" font-size="7.5" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none" font-family="-apple-system,sans-serif">10</text></svg>
+      </button>
+      <button class="t-btn play" id="playBtn" aria-label="Play or pause">
+        <svg id="icoPlay" width="38" height="38" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l14-8z"/></svg>
+        <svg id="icoPause" width="38" height="38" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+      </button>
+      <button class="t-btn" data-cmd="skip" data-value="10000" id="fwd10" aria-label="Forward 10 seconds">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/><text x="12" y="15.5" font-size="7.5" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none" font-family="-apple-system,sans-serif">10</text></svg>
+      </button>
+      <button class="t-btn" data-cmd="next" aria-label="Next">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>
+      </button>
+    </div>
+
+    <div class="volume">
+      <button class="icon-btn" id="muteBtn" aria-label="Mute">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor"/><path id="waves" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/><path id="cross" d="M16 9l6 6M22 9l-6 6" style="display:none"/></svg>
+      </button>
+      <button class="icon-btn" data-cmd="voldown" aria-label="Volume down">
+        <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14"/></svg>
+      </button>
+      <input type="range" id="vol" min="0" max="15" value="0" step="1" aria-label="Volume">
+      <button class="icon-btn" data-cmd="volup" aria-label="Volume up">
+        <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg>
+      </button>
+      <span class="vol-num" id="volNum">0</span>
+    </div>
+  </main>
+
+  <div class="sheet-bg" id="sheet">
+    <form class="sheet" id="pinForm" autocomplete="off">
+      <h2>Enter the tablet's PIN</h2>
+      <p>It is shown under the QR code in the Media Remote app on the tablet.</p>
+      <input id="pinInput" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="••••••">
+      <div class="err" id="pinErr"></div>
+      <div class="row">
+        <button type="button" id="pinCancel">Cancel</button>
+        <button type="submit" class="primary">Connect</button>
+      </div>
+    </form>
+  </div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const PIN_KEY = 'media-remote-pin';
+  const POLL_MS = 1000;
+
+  let pin = readPin();
+  let state = null;        // last state from the tablet
+  let stateAt = 0;         // performance.now() when it arrived
+  let draggingSeek = false, draggingVol = false;
+  let failures = 0, pollTimer = null, artKey = null, holdUntil = 0;
+
+  function readPin() {
+    const m = location.hash.match(/pin=(\d{4,8})/);
+    if (m) { try { localStorage.setItem(PIN_KEY, m[1]); } catch (e) {} return m[1]; }
+    try { return localStorage.getItem(PIN_KEY) || ''; } catch (e) { return ''; }
+  }
+  function savePin(p) {
+    pin = p;
+    try { localStorage.setItem(PIN_KEY, p); } catch (e) {}
+    // Keep the PIN in the address so "Add to Home Screen" carries it over.
+    history.replaceState(null, '', '#pin=' + p);
+  }
+
+  class PinError extends Error {}
+
+  async function api(path, params = {}) {
+    const url = new URL(path, location.origin);
+    for (const [k, v] of Object.entries(params)) if (v != null) url.searchParams.set(k, v);
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 4000);
+    try {
+      const r = await fetch(url, {
+        method: path === '/api/cmd' ? 'POST' : 'GET',
+        headers: { 'X-Pin': pin }, cache: 'no-store', signal: ctl.signal,
+      });
+      if (r.status === 401) throw new PinError('Wrong PIN');
+      if (r.status === 429) throw new PinError('Too many wrong PINs. Wait a minute and try again.');
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return await r.json();
+    } finally { clearTimeout(t); }
+  }
+
+  // ---------- polling ----------
+  async function poll() {
+    clearTimeout(pollTimer);
+    if (document.hidden) return;
+    if (!pin) { openPin(); return; }
+    try {
+      const s = await api('/api/state');
+      // Right after a command, ignore a stale poll so the play button doesn't flicker.
+      if (performance.now() >= holdUntil) apply(s);
+      failures = 0;
+      setOnline(true);
+    } catch (e) {
+      if (e instanceof PinError) { openPin(e.message); return; }
+      failures++;
+      if (failures >= 2) setOnline(false);
+    }
+    pollTimer = setTimeout(poll, POLL_MS);
+  }
+
+  function setOnline(ok) {
+    $('dot').className = 'dot ' + (ok ? 'ok' : 'bad');
+    if (!ok) {
+      $('statusText').textContent = 'Tablet not reachable';
+      banner("Can't reach the tablet. Check that the iPhone and tablet are on the same Wi-Fi and that Media Remote is running on the tablet.", true);
+    }
+  }
+
+  function banner(text, bad) {
+    const b = $('banner');
+    b.textContent = text || '';
+    b.className = 'banner' + (text ? ' show' : '') + (bad ? ' bad' : '');
+  }
+
+  // ---------- rendering ----------
+  function currentPos() {
+    if (!state) return 0;
+    let p = state.position || 0;
+    if (state.playing) p += performance.now() - stateAt;
+    if (state.duration > 0) p = Math.min(p, state.duration);
+    return Math.max(0, p);
+  }
+
+  function fmt(ms) {
+    const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    const mm = h ? String(m).padStart(2, '0') : String(m);
+    return (h ? h + ':' : '') + mm + ':' + String(sec).padStart(2, '0');
+  }
+
+  function setFill(el) {
+    const max = Number(el.max) || 1;
+    el.style.setProperty('--fill', (Number(el.value) / max * 100) + '%');
+  }
+
+  function apply(s) {
+    state = s; stateAt = performance.now();
+    render();
+  }
+
+  function render() {
+    const s = state;
+    if (!s) return;
+
+    $('statusText').textContent = s.session ? (s.app || 'Connected') : 'Connected';
+    if (!s.access) banner('Media access is off on the tablet. Open Media Remote on the tablet and tap "Grant media access". Play/pause will still try the last app.');
+    else if (!s.session) banner('Nothing is playing yet. Start a video or song on the tablet.');
+    else banner('');
+
+    $('title').textContent = s.session ? (s.title || 'Untitled') : 'Nothing playing';
+    $('artist').textContent = (s.session && s.artist) ? s.artist : ' ';
+
+    $('icoPlay').style.display = s.playing ? 'none' : '';
+    $('icoPause').style.display = s.playing ? '' : 'none';
+
+    const canSeek = !!(s.session && s.canSeek && s.duration > 0);
+    $('seek').disabled = !canSeek;
+    $('back10').disabled = !canSeek;
+    $('fwd10').disabled = !canSeek;
+    $('dur').textContent = s.duration > 0 ? fmt(s.duration) : '--:--';
+    renderPos();
+
+    const vol = $('vol');
+    vol.max = s.maxVolume || 15;
+    if (!draggingVol) { vol.value = s.muted ? 0 : s.volume; $('volNum').textContent = s.muted ? '0' : s.volume; }
+    setFill(vol);
+    $('muteBtn').classList.toggle('muted', !!s.muted);
+    $('waves').style.display = s.muted ? 'none' : '';
+    $('cross').style.display = s.muted ? '' : 'none';
+
+    const key = s.session ? (s.artKey || '') : '';
+    if (key !== artKey) {
+      artKey = key;
+      const art = $('art'), img = $('artImg');
+      if (key) {
+        img.onload = () => art.classList.add('has-img');
+        img.onerror = () => art.classList.remove('has-img');
+        img.src = '/api/art?pin=' + encodeURIComponent(pin) + '&k=' + encodeURIComponent(key);
+      } else {
+        art.classList.remove('has-img');
+        img.removeAttribute('src');
+      }
+    }
+  }
+
+  function renderPos() {
+    if (!state || draggingSeek) return;
+    const seek = $('seek');
+    const p = currentPos();
+    seek.max = Math.max(1, state.duration || 1);
+    seek.value = p;
+    setFill(seek);
+    $('pos').textContent = fmt(p);
+  }
+  setInterval(() => { if (state && state.playing) renderPos(); }, 250);
+
+  // ---------- commands ----------
+  async function cmd(action, value) {
+    holdUntil = performance.now() + 700;
+    try {
+      const s = await api('/api/cmd', { action, value });
+      apply(s);
+      setOnline(true);
+    } catch (e) {
+      if (e instanceof PinError) openPin(e.message);
+    }
+    // Media apps update their state a moment after a command; re-poll soon.
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(poll, 400);
+  }
+
+  $('playBtn').addEventListener('click', () => {
+    if (state) { state.playing = !state.playing; state.position = currentPos(); stateAt = performance.now(); render(); }
+    cmd('toggle');
+  });
+
+  document.querySelectorAll('[data-cmd]').forEach((b) =>
+    b.addEventListener('click', () => cmd(b.dataset.cmd, b.dataset.value)));
+
+  $('muteBtn').addEventListener('click', () => cmd('mute'));
+
+  const seek = $('seek');
+  seek.addEventListener('input', () => { draggingSeek = true; setFill(seek); $('pos').textContent = fmt(Number(seek.value)); });
+  seek.addEventListener('change', () => {
+    draggingSeek = false;
+    const v = Math.round(Number(seek.value));
+    if (state) { state.position = v; stateAt = performance.now(); }
+    cmd('seek', v);
+  });
+
+  const vol = $('vol');
+  vol.addEventListener('input', () => { draggingVol = true; setFill(vol); $('volNum').textContent = vol.value; });
+  vol.addEventListener('change', () => { draggingVol = false; cmd('volset', vol.value); });
+
+  // ---------- PIN sheet ----------
+  function openPin(msg) {
+    clearTimeout(pollTimer);
+    $('pinErr').textContent = msg || '';
+    $('pinInput').value = '';
+    $('sheet').classList.add('show');
+    setTimeout(() => $('pinInput').focus(), 50);
+  }
+  function closePin() { $('sheet').classList.remove('show'); }
+
+  $('pinBtn').addEventListener('click', () => openPin());
+  $('pinCancel').addEventListener('click', () => { closePin(); if (pin) poll(); });
+  $('pinForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = $('pinInput').value.replace(/\D/g, '');
+    if (v.length < 4) { $('pinErr').textContent = 'Enter the 6-digit PIN.'; return; }
+    savePin(v);
+    artKey = null;
+    closePin();
+    poll();
+  });
+
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+  window.addEventListener('pageshow', () => poll()); // also fires on first load
+})();
+</script>
+</body>
+</html>
