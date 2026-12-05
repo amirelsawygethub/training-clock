@@ -111,48 +111,50 @@ class MediaBridge(private val ctx: Context) {
     }
 
     /** Volume changes use flag 0 so no volume popup appears on the tablet or projected screen. */
-    fun command(action: String, value: String?): Boolean = try {
-        val c = controller()
-        val t = c?.transportControls
-        when (action) {
-            "toggle" -> when {
-                t == null -> key(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
-                c?.playbackState?.state == PlaybackState.STATE_PLAYING -> t.pause()
-                else -> t.play()
-            }
-            "play" -> if (t != null) t.play() else key(KeyEvent.KEYCODE_MEDIA_PLAY)
-            "pause" -> if (t != null) t.pause() else key(KeyEvent.KEYCODE_MEDIA_PAUSE)
-            "next" -> if (t != null) t.skipToNext() else key(KeyEvent.KEYCODE_MEDIA_NEXT)
-            "prev" -> if (t != null) t.skipToPrevious() else key(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
-            "stop" -> if (t != null) t.stop() else key(KeyEvent.KEYCODE_MEDIA_STOP)
-            "seek" -> {
-                val ms = value?.toLongOrNull() ?: return false
-                t?.seekTo(ms.coerceAtLeast(0)) ?: return false
-            }
-            "skip" -> {
-                val delta = value?.toLongOrNull() ?: return false
-                if (c == null || t == null) return false
-                var target = positionOf(c) + delta
-                val dur = c.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0
-                if (dur > 0) target = target.coerceAtMost(dur - 500)
-                t.seekTo(target.coerceAtLeast(0))
-            }
-            "volup" -> audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0)
-            "voldown" -> audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0)
-            "volset" -> {
-                val v = value?.toIntOrNull() ?: return false
-                val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-                if (audio.isStreamMute(AudioManager.STREAM_MUSIC) && v > 0) {
-                    audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0)
+    fun command(action: String, value: String?): Boolean {
+        try {
+            val c = controller()
+            val t = c?.transportControls
+            when (action) {
+                "toggle" -> when {
+                    t == null -> key(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+                    c?.playbackState?.state == PlaybackState.STATE_PLAYING -> t.pause()
+                    else -> t.play()
                 }
-                audio.setStreamVolume(AudioManager.STREAM_MUSIC, v.coerceIn(0, max), 0)
+                "play" -> if (t != null) t.play() else key(KeyEvent.KEYCODE_MEDIA_PLAY)
+                "pause" -> if (t != null) t.pause() else key(KeyEvent.KEYCODE_MEDIA_PAUSE)
+                "next" -> if (t != null) t.skipToNext() else key(KeyEvent.KEYCODE_MEDIA_NEXT)
+                "prev" -> if (t != null) t.skipToPrevious() else key(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+                "stop" -> if (t != null) t.stop() else key(KeyEvent.KEYCODE_MEDIA_STOP)
+                "seek" -> {
+                    val ms = value?.toLongOrNull() ?: return false
+                    t?.seekTo(ms.coerceAtLeast(0)) ?: return false
+                }
+                "skip" -> {
+                    val delta = value?.toLongOrNull() ?: return false
+                    if (c == null || t == null) return false
+                    var target = positionOf(c) + delta
+                    val dur = c.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0
+                    if (dur > 0) target = target.coerceAtMost(dur - 500)
+                    t.seekTo(target.coerceAtLeast(0))
+                }
+                "volup" -> audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0)
+                "voldown" -> audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0)
+                "volset" -> {
+                    val v = value?.toIntOrNull() ?: return false
+                    val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                    if (audio.isStreamMute(AudioManager.STREAM_MUSIC) && v > 0) {
+                        audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0)
+                    }
+                    audio.setStreamVolume(AudioManager.STREAM_MUSIC, v.coerceIn(0, max), 0)
+                }
+                "mute" -> audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, 0)
+                else -> return false
             }
-            "mute" -> audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, 0)
-            else -> return false
+            return true
+        } catch (e: SecurityException) {
+            return false
         }
-        true
-    } catch (e: SecurityException) {
-        false
     }
 
     private fun key(code: Int) {
