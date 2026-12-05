@@ -2,6 +2,8 @@
 
 Control video and music playing on an Android tablet from an iPhone, over Wi-Fi.
 
+![iPhone remote](remote-preview.png)
+
 Built for the training room: the tablet drives the screen or speakers, and the trainer moves freely with the iPhone in hand. Volume changes from the remote do not pop up a volume bar on the tablet, so nothing appears on the projected screen.
 
 ## How it works
