@@ -22,7 +22,7 @@ The owner saves instructional videos on Facebook and wants to follow them on the
 2. The owner chooses which collections appear, in which order, and which thumbnail each video shows.
 3. Full playback control from the standard TCL remote, with large on-screen controls readable from the kitchen, about 3 to 5 metres away.
 4. Voice control through Google Assistant on the remote ("pause", "play", "next", "go back 30 seconds").
-5. Hands-free voice control from a phone standing on the kitchen counter, using the owner's own command words.
+5. Hands-free voice control from an Android tablet standing on the kitchen counter, using the owner's own command words.
 6. Remembers where each video was stopped and resumes from there.
 
 **Non-goals**
@@ -103,9 +103,9 @@ Full screen, no Facebook interface visible. The app's own control bar appears fo
 ### 5.5 Voice
 **Google Assistant (remote mic, push-to-talk):** play, pause, stop, next, previous, "go back / skip forward N seconds". Delivered through MediaSession, no extra setup beyond Assistant being signed in on the TV.
 
-**Counter phone (hands-free):** the owner's phone stands on the kitchen counter, close to them and away from the extractor fan, and listens continuously. Recognised commands go to the TV over the home Wi-Fi. No wake word: a phrase counts only when the whole utterance is a command ("pause", "back thirty"), so conversation in the kitchen does not trigger anything (builder's call). Large status text on the phone shows "Listening" and the last command heard, and the TV briefly shows the command it received.
+**Counter tablet (hands-free):** the owner's Android tablet stands on the kitchen counter, close to them and away from the extractor fan, and listens continuously. Recognised commands go to the TV over the home Wi-Fi. No wake word: a phrase counts only when the whole utterance is a command ("pause", "back thirty"), so conversation in the kitchen does not trigger anything (builder's call). Large status text on the phone shows "Listening" and the last command heard, and the TV briefly shows the command it received.
 
-How the phone listens depends on its type, because phone browsers only allow the microphone on secure pages and a page served by the TV is not one. Android: a small companion app, installed like the TV app (recommended). iPhone: a companion app needs Apple developer signing (USD 99 a year); the free alternative is a page opened after accepting a security warning, which may stop listening after silence. **Open: phone type to be confirmed by the owner.**
+The listening device is the owner's **Android tablet** (confirmed 6 December 2026). Phone and tablet browsers only allow the microphone on secure pages, and a page served by the TV is not one, so the tablet runs a small companion Android app, installed from the same GitHub releases as the TV app. It pairs with the TV by scanning the QR code, keeps the screen on while listening, and restarts recognition automatically after silence.
 
 Starting command list (owner to confirm wording): play, pause, stop, next, previous, back ten, back thirty, forward ten, repeat (back 30 s), slower, faster, normal speed, start over, louder, quieter.
 
@@ -129,14 +129,14 @@ Built after Amiro TV and reusing its code (owner's decision, 6 December 2026): t
 0. **Amiro TV is built and delivered first** (owner's decision).
 1. **Throwaway test:** sign in, play one saved video by link, pause and seek from the remote. Owner installs and reports. Proceed only if it works or a workaround is found.
 2. Full app: import, home screen, player, remote control, MediaSession voice.
-3. Counter phone remote.
+3. Tablet companion app for hands-free voice.
 4. Owner acceptance on the TV with a short checklist.
 
 ## 8. Needed from the owner
 
 1. An Android device for the throwaway test (the TCL TV, a Google TV box, or an Android phone as a stand-in), with Facebook password and two-factor codes to hand.
 2. One Facebook export containing "Saved items and collections", JSON format, all time, and a sample file shared with the builder to confirm the format.
-3. A phone and a simple stand for the kitchen counter, on the same Wi-Fi as the TV, and confirmation of whether it is Android or iPhone.
+3. The Android tablet and a simple stand for the kitchen counter, on the same Wi-Fi as the TV.
 4. Confirmation of the voice command words.
 5. Approval to create a new private GitHub repository, and a decision on how install files are published (public releases repository, as with Amiro TV, since the TV cannot download from a private one).
 
