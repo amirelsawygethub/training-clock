@@ -44,9 +44,9 @@ The owner saves instructional videos on Facebook and wants to follow them on the
 2. Facebook videos only play inside Facebook's own player under the owner's session. The app shows that player inside an embedded browser (Android System WebView), full screen, with Facebook's page interface hidden.
 3. Facebook may refuse sign-in inside embedded browsers ("browser not supported"). This is the main unknown and the reason for the throwaway test.
 4. The remote's mic button opens Google Assistant, not the app. Assistant sends standard media commands to whichever app holds the active media session (Android MediaSession). Custom phrases need the app's own listening.
-5. Remote voice is push-to-talk. Hands-free listening needs another microphone; the design uses the owner's phone.
+5. Remote voice is push-to-talk. Hands-free listening needs another microphone; the design uses the owner's Android tablet.
 6. The development container cannot run the Android SDK or an emulator; APKs are built in GitHub Actions (as decided for Amiro TV). Facebook sign-in cannot be tested in CI, so the owner tests on a real device.
-7. Everything stays on the TV and the owner's phone. No cloud service, no analytics.
+7. Everything stays on the TV and the owner's tablet. No cloud service, no analytics.
 
 ## 4. Approaches considered
 
@@ -103,14 +103,14 @@ Full screen, no Facebook interface visible. The app's own control bar appears fo
 ### 5.5 Voice
 **Google Assistant (remote mic, push-to-talk):** play, pause, stop, next, previous, "go back / skip forward N seconds". Delivered through MediaSession, no extra setup beyond Assistant being signed in on the TV.
 
-**Counter tablet (hands-free):** the owner's Android tablet stands on the kitchen counter, close to them and away from the extractor fan, and listens continuously. Recognised commands go to the TV over the home Wi-Fi. No wake word: a phrase counts only when the whole utterance is a command ("pause", "back thirty"), so conversation in the kitchen does not trigger anything (builder's call). Large status text on the phone shows "Listening" and the last command heard, and the TV briefly shows the command it received.
+**Counter tablet (hands-free):** the owner's Android tablet stands on the kitchen counter, close to them and away from the extractor fan, and listens continuously. Recognised commands go to the TV over the home Wi-Fi. No wake word: a phrase counts only when the whole utterance is a command ("pause", "back thirty"), so conversation in the kitchen does not trigger anything (builder's call). Large status text on the tablet shows "Listening" and the last command heard, and the TV briefly shows the command it received.
 
 The listening device is the owner's **Android tablet** (confirmed 6 December 2026). Phone and tablet browsers only allow the microphone on secure pages, and a page served by the TV is not one, so the tablet runs a small companion Android app, installed from the same GitHub releases as the TV app. It pairs with the TV by scanning the QR code, keeps the screen on while listening, and restarts recognition automatically after silence.
 
 Starting command list (owner to confirm wording): play, pause, stop, next, previous, back ten, back thirty, forward ten, repeat (back 30 s), slower, faster, normal speed, start over, louder, quieter.
 
 ### 5.6 Settings
-Re-import export, choose and order collections, sign out of Facebook, phone remote QR code, check for update, about.
+Re-import export, choose and order collections, sign out of Facebook, tablet pairing QR code, check for update, about.
 
 ## 6. How it works (technical summary)
 
@@ -120,7 +120,7 @@ Built after Amiro TV and reusing its code (owner's decision, 6 December 2026): t
 
 **Playback control.** The video page opens in a single full-screen WebView. An injected script hides Facebook's page interface, finds the main `<video>` element, and exposes play, pause, seek, speed, current time and duration to the app. The app mirrors this state into a MediaSession so Assistant and the TV's system controls work.
 
-**Phone remote.** A small HTTP and WebSocket server inside the app, reachable only on the local network, protected by a random code embedded in the QR link.
+**Tablet link.** A small WebSocket server inside the TV app, reachable only on the local network, protected by a random code embedded in the QR link.
 
 **Positions.** Saved every 5 seconds and on exit; resume offered if more than 30 s in and more than 30 s from the end.
 
@@ -147,7 +147,7 @@ Built after Amiro TV and reusing its code (owner's decision, 6 December 2026): t
 | Facebook blocks sign-in in the embedded browser | Medium | Throwaway test first; try mobile and desktop user agents and Facebook's mobile site. An embedded browser cannot borrow another browser's login, so if all of these fail the project stops at step 1 and the owner decides whether to continue (builder's call: no cookie-copying workarounds, per anti-goal 1) |
 | Facebook changes its video page so the script cannot find the video | Medium over time | Script only relies on the standard `<video>` element; fix shipped through in-app update |
 | Export format changes | Low | Parser tolerant of unknown fields; tested against the owner's real file |
-| Phone speech recognition stops after silence | Medium | Page restarts listening automatically and shows status; Android Chrome preferred |
+| Tablet speech recognition stops after silence | Medium | Companion app restarts listening automatically and shows status |
 | Account flagged by Facebook | Low | No automated page reading; normal viewing only |
 
 ## 10. Left to the builder
