@@ -7,7 +7,7 @@
 
 ## 1. Recommendation
 
-Build a second Google TV app, working name "Amiro Saved", on the same technical base as Amiro TV. It plays only the owner's Facebook saved videos, organised by their Facebook Saved collections, and is designed for following instructional videos (for example on an exercise bike) with full remote and voice control.
+Build a second Google TV app, working name "Amiro Saved", on the same technical base as Amiro TV. It plays only the owner's Facebook saved videos, organised by their Facebook Saved collections, and is designed for following instructional videos (mainly recipes, followed while cooking in front of the TV) with full remote and voice control.
 
 The list of saved videos comes from Facebook's official "Download Your Information" export, imported into the app. Playback uses the owner's own Facebook session, signed in once inside the app. The app takes control of the video itself, so all commands come from the app, not from Facebook's page.
 
@@ -15,14 +15,14 @@ Before the full build, a throwaway test app proves that Facebook sign-in, playba
 
 ## 2. Purpose
 
-The owner saves instructional videos on Facebook and wants to follow them on the TV: start a video from a tidy home screen, then pause, rewind and repeat steps without reaching for a phone or a mouse-style pointer, ideally hands-free while exercising.
+The owner saves instructional videos on Facebook and wants to follow them on the TV: start a video from a tidy home screen, then pause, rewind and repeat steps without reaching for a phone or a mouse-style pointer, ideally hands-free while cooking, when hands are busy or messy.
 
 **Goals**
 1. Home screen with one row per chosen Facebook Saved collection, a featured banner, and "Continue Watching".
 2. The owner chooses which collections appear, in which order, and which thumbnail each video shows.
-3. Full playback control from the standard TCL remote, with large on-screen controls readable from a bike.
+3. Full playback control from the standard TCL remote, with large on-screen controls readable from the kitchen, about 3 to 5 metres away.
 4. Voice control through Google Assistant on the remote ("pause", "play", "next", "go back 30 seconds").
-5. Hands-free voice control from a phone mounted on the bike handlebar, using the owner's own command words.
+5. Hands-free voice control from a phone standing on the kitchen counter, using the owner's own command words.
 6. Remembers where each video was stopped and resumes from there.
 
 **Non-goals**
@@ -36,7 +36,7 @@ The owner saves instructional videos on Facebook and wants to follow them on the
 1. Anything that puts the owner's Facebook account at risk, such as high-volume automated page reading or storing the password.
 2. The remote stops responding, or focus is lost, mid-workout.
 3. Facebook's own interface, ads or popups appearing over the video.
-4. A voice command that needs the owner to stop pedalling and pick up the remote.
+4. A voice command that needs the owner to wash their hands and pick up the remote.
 
 ## 3. Constraints and facts
 
@@ -75,7 +75,7 @@ For playback, the only working option is the owner's signed-in session in an emb
 |                                                              |
 |  Continue Watching                                           |
 |  [thumb] [thumb] [thumb] >                                   |
-|  Bike Workouts            (a Facebook collection)            |
+|  Recipes                  (a Facebook collection)            |
 |  [thumb] [thumb] [thumb] [thumb] >                           |
 |  Stretching                                                  |
 |  [thumb] [thumb] >                                           |
@@ -103,16 +103,18 @@ Full screen, no Facebook interface visible. The app's own control bar appears fo
 ### 5.5 Voice
 **Google Assistant (remote mic, push-to-talk):** play, pause, stop, next, previous, "go back / skip forward N seconds". Delivered through MediaSession, no extra setup beyond Assistant being signed in on the TV.
 
-**Handlebar phone (hands-free):** the TV app serves a small web page on the home Wi-Fi, opened by scanning a QR code on the TV. The page listens continuously using the phone browser's speech recognition and sends recognised commands to the TV. A wake word is not used; the page matches only the fixed command list, so ordinary speech is ignored. Large status text on the phone shows "Listening" and the last command heard.
+**Counter phone (hands-free):** the owner's phone stands on the kitchen counter, close to them and away from the extractor fan, and listens continuously. Recognised commands go to the TV over the home Wi-Fi. No wake word: a phrase counts only when the whole utterance is a command ("pause", "back thirty"), so conversation in the kitchen does not trigger anything (builder's call). Large status text on the phone shows "Listening" and the last command heard, and the TV briefly shows the command it received.
 
-Starting command list (owner to confirm wording): play, pause, stop, next, previous, back ten, back thirty, forward ten, repeat (back 30 s), slower, faster, normal speed, start over.
+How the phone listens depends on its type, because phone browsers only allow the microphone on secure pages and a page served by the TV is not one. Android: a small companion app, installed like the TV app (recommended). iPhone: a companion app needs Apple developer signing (USD 99 a year); the free alternative is a page opened after accepting a security warning, which may stop listening after silence. **Open: phone type to be confirmed by the owner.**
+
+Starting command list (owner to confirm wording): play, pause, stop, next, previous, back ten, back thirty, forward ten, repeat (back 30 s), slower, faster, normal speed, start over, louder, quieter.
 
 ### 5.6 Settings
 Re-import export, choose and order collections, sign out of Facebook, phone remote QR code, check for update, about.
 
 ## 6. How it works (technical summary)
 
-Same base as Amiro TV: Kotlin, Jetpack Compose for TV, Android System WebView, minimum Android 9, local storage only, signed APK built in GitHub Actions, in-app update check against GitHub releases.
+Built after Amiro TV and reusing its code (owner's decision, 6 December 2026): the TV shell, home screen components, WebView player wrapper, update check and CI pipeline come from the Amiro TV repository, extracted into shared modules where needed. Stack: Kotlin, Jetpack Compose for TV, Android System WebView, minimum Android 9, local storage only, signed APK built in GitHub Actions, in-app update check against GitHub releases.
 
 **Export import.** The parser reads the collection names and membership from the export. If the owner's file turns out not to record collection membership, rows fall back to groups the owner builds on the TV, with a single "All saved videos" row until then (builder's call, confirmed against the sample file before parser work starts). The parser reads the JSON "Saved items and collections" files, keeps entries that are videos (facebook.com/watch, /videos/, /reel/, fb.watch links), and records title, link, collection and save date. Links that are not videos are ignored with a count shown after import. Re-import merges by link and keeps the owner's thumbnails, hidden flags, order and positions.
 
@@ -124,16 +126,17 @@ Same base as Amiro TV: Kotlin, Jetpack Compose for TV, Android System WebView, m
 
 ## 7. Delivery steps
 
+0. **Amiro TV is built and delivered first** (owner's decision).
 1. **Throwaway test:** sign in, play one saved video by link, pause and seek from the remote. Owner installs and reports. Proceed only if it works or a workaround is found.
 2. Full app: import, home screen, player, remote control, MediaSession voice.
-3. Handlebar phone remote.
+3. Counter phone remote.
 4. Owner acceptance on the TV with a short checklist.
 
 ## 8. Needed from the owner
 
 1. An Android device for the throwaway test (the TCL TV, a Google TV box, or an Android phone as a stand-in), with Facebook password and two-factor codes to hand.
 2. One Facebook export containing "Saved items and collections", JSON format, all time, and a sample file shared with the builder to confirm the format.
-3. A phone and handlebar mount on the same Wi-Fi as the TV, for hands-free use.
+3. A phone and a simple stand for the kitchen counter, on the same Wi-Fi as the TV, and confirmation of whether it is Android or iPhone.
 4. Confirmation of the voice command words.
 5. Approval to create a new private GitHub repository, and a decision on how install files are published (public releases repository, as with Amiro TV, since the TV cannot download from a private one).
 
